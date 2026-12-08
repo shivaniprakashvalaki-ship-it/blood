@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf, badge %}
+{% block title %}Donor dashboard{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3">
+  <h1 class="h3 mb-0">Donor dashboard</h1>
+  <form method="post" action="{{ url_for('donor.availability') }}">{{ csrf() }}
+    <button class="btn {{ 'btn-success' if profile.available else 'btn-outline-secondary' }}">{{ 'Available - tap to pause' if profile.available else 'Unavailable - tap to become available' }}</button></form>
+</div>
+{% if profile.status == 'suspended' %}<div class="alert alert-danger">Your donor profile is suspended. Contact an administrator.</div>{% endif %}
+<div class="row g-3 mb-4">
+  <div class="col-md-4"><div class="card h-100"><div class="card-body">
+    <div class="text-muted small">Donor ID</div><div class="h5">{{ profile.donor_code }}</div>
+    <div class="text-muted small">Blood group</div><div class="h5"><span class="badge text-bg-danger">{{ profile.blood_group }}</span></div>
+    <div class="text-muted small">Last donation</div><div>{{ profile.last_donation_date|d }}</div>
+    <div class="text-muted small mt-2">Screening indicator</div>
+    <div class="{{ 'text-success' if eligible else 'text-danger' }}">{{ eligibility_reason }}</div>
+    <div class="small text-muted">Final eligibility is decided by medical staff.</div>
+    <a class="btn btn-outline-secondary btn-sm mt-2" href="{{ url_for('donor.profile') }}">Edit profile</a>
+  </div></div></div>
+  <div class="col-md-8">
+    <div class="card mb-3"><div class="card-header fw-semibold">Incoming requests ({{ incoming|length }})</div>
+      {% if incoming %}<div class="list-group list-group-flush">
+        {% for r in incoming %}<a class="list-group-item list-group-item-action" href="{{ url_for('donor.request_detail', rid=r.request_id) }}">
+          <div class="d-flex justify-content-between"><span><strong>{{ r.blood_group }}</strong> &times; {{ r.units }} at {{ r.hospital_name }}, {{ r.city }}</span>{{ badge(r.emergency_level) }}</div>
+          <small class="text-muted">Needed by {{ r.required_at|dt }}</small></a>{% endfor %}
+      </div>{% else %}<div class="card-body text-muted">No pending requests.</div>{% endif %}</div>
+    <div class="row g-3">
+      <div class="col-md-6"><div class="card h-100"><div class="card-header fw-semibold">Accepted ({{ accepted|length }})</div>
+        <ul class="list-group list-group-flush">{% for r in accepted %}<li class="list-group-item"><a href="{{ url_for('donor.request_detail', rid=r.request_id) }}">{{ r.request_code }}</a> &middot; {{ r.hospital_name }} {{ badge(r.status) }}</li>{% else %}<li class="list-group-item text-muted">None</li>{% endfor %}</ul></div></div>
+      <div class="col-md-6"><div class="card h-100"><div class="card-header fw-semibold">Rejected ({{ rejected|length }})</div>
+        <ul class="list-group list-group-flush">{% for r in rejected %}<li class="list-group-item">{{ r.request_code }} &middot; {{ r.hospital_name }}</li>{% else %}<li class="list-group-item text-muted">None</li>{% endfor %}</ul></div></div>
+    </div>
+  </div>
+</div>
+<div class="row g-3">
+  <div class="col-md-6"><div class="card"><div class="card-header fw-semibold">Recent donations <a class="small float-end" href="{{ url_for('donor.history') }}">All</a></div>
+    <ul class="list-group list-group-flush">{% for h in history %}<li class="list-group-item">{{ h.donated_on|d }} &middot; {{ h.hospital_name }}</li>{% else %}<li class="list-group-item text-muted">No confirmed donations yet.</li>{% endfor %}</ul></div></div>
+  <div class="col-md-6"><div class="card"><div class="card-header fw-semibold">Notifications <a class="small float-end" href="{{ url_for('main.notifications') }}">All</a></div>
+    <ul class="list-group list-group-flush">{% for n in notes %}<li class="list-group-item small">{{ n.title }}</li>{% else %}<li class="list-group-item text-muted">None</li>{% endfor %}</ul></div></div>
+</div>
+{% endblock %}

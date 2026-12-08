@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% from "_macros.html" import state_select, group_select %}
+{% block title %}New blood request{% endblock %}
+{% block content %}
+<div class="row justify-content-center"><div class="col-lg-9"><div class="card shadow-sm"><div class="card-body p-4">
+  <h1 class="h4 mb-3">New blood request</h1>
+  <div class="alert alert-danger small">Emergency? Call <strong>112</strong> or your nearest licensed blood bank now. This platform notifies willing donors but cannot guarantee blood availability.</div>
+  <form method="post" novalidate>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="row g-3">
+      <div class="col-md-6"><label class="form-label">Patient name</label><input class="form-control" name="patient_name" maxlength="120" required value="{{ form.get('patient_name','') }}"><div class="form-text">Shown only to you, the hospital and administrators.</div></div>
+      <div class="col-md-3"><label class="form-label">Blood group</label>{{ group_select('blood_group', form.get('blood_group','')) }}</div>
+      <div class="col-md-3"><label class="form-label">Units required</label><input class="form-control" type="number" name="units" min="1" max="10" required value="{{ form.get('units','1') }}"></div>
+      <div class="col-md-6"><label class="form-label">Hospital name</label>
+        <input class="form-control" name="hospital_name" maxlength="160" required value="{{ hospital.name if hospital else form.get('hospital_name','') }}" {% if hospital %}readonly{% endif %}></div>
+      <div class="col-md-6"><label class="form-label">Hospital address</label><input class="form-control" name="hospital_address" maxlength="255" required value="{{ form.get('hospital_address','') }}"></div>
+      <div class="col-md-4"><label class="form-label">State</label>{{ state_select('state', form.get('state','')) }}</div>
+      <div class="col-md-4"><label class="form-label">City</label><input class="form-control" name="city" maxlength="80" required value="{{ form.get('city','') }}"></div>
+      <div class="col-md-4"><label class="form-label">PIN code</label><input class="form-control" name="pincode" inputmode="numeric" maxlength="6" required value="{{ form.get('pincode','') }}"></div>
+      <div class="col-md-4"><label class="form-label">Required date &amp; time</label><input class="form-control" type="datetime-local" name="required_at" required value="{{ form.get('required_at','') }}"></div>
+      <div class="col-md-4"><label class="form-label">Contact number</label><input class="form-control" name="contact_number" maxlength="15" required value="{{ form.get('contact_number','') }}"></div>
+      <div class="col-md-4"><label class="form-label">Emergency level</label>
+        <select class="form-select" name="emergency_level"><option value="urgent" {% if form.get('emergency_level','urgent') == 'urgent' %}selected{% endif %}>Urgent</option><option value="normal" {% if form.get('emergency_level') == 'normal' %}selected{% endif %}>Normal</option></select></div>
+      <div class="col-md-4"><label class="form-label">Search radius</label>
+        <select class="form-select" name="search_radius_km">{% for r in RADII %}<option value="{{ r }}" {% if form.get('search_radius_km','10')|string == r|string %}selected{% endif %}>{{ r }} km{% if r > 10 %} (whole state if no location){% endif %}</option>{% endfor %}</select></div>
+      <div class="col-md-8 d-flex align-items-end"><div class="form-check"><input class="form-check-input" type="checkbox" name="include_compatible" id="comp" {% if form.get('include_compatible') %}checked{% endif %}><label class="form-check-label" for="comp">Also notify commonly compatible blood groups (medical staff must still confirm compatibility)</label></div></div>
+      <div class="col-12"><label class="form-label">Additional information (optional)</label><textarea class="form-control" name="notes" rows="2" maxlength="500">{{ form.get('notes','') }}</textarea></div>
+      <div class="col-12">
+        <input type="hidden" name="latitude" id="lat" value="{{ form.get('latitude','') }}"><input type="hidden" name="longitude" id="lon" value="{{ form.get('longitude','') }}">
+        <button type="button" class="btn btn-outline-secondary btn-sm" onclick="useMyLocation('lat','lon','locstatus')">Use my location (enables distance matching)</button>
+        <span class="small text-muted ms-2" id="locstatus"></span>
+      </div>
+    </div>
+    <button class="btn btn-bc mt-3">Submit request</button>
+  </form>
+</div></div></div></div>
+{% endblock %}

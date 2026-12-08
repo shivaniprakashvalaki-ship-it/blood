@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% from "_macros.html" import state_select, group_select %}
+{% block title %}Donor profile{% endblock %}
+{% block content %}
+<div class="row justify-content-center"><div class="col-lg-9"><div class="card shadow-sm"><div class="card-body p-4">
+  <h1 class="h4 mb-1">{{ 'Edit donor profile' if existing else 'Complete your donor profile' }}</h1>
+  {% if existing %}<p class="text-muted">Donor ID: <strong>{{ existing.donor_code }}</strong></p>{% endif %}
+  <form method="post" novalidate>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="row g-3">
+      <div class="col-md-4"><label class="form-label">Blood group</label>{{ group_select('blood_group', d.blood_group) }}</div>
+      <div class="col-md-4"><label class="form-label">Date of birth</label><input class="form-control" type="date" name="date_of_birth" required value="{{ d.date_of_birth }}"></div>
+      <div class="col-md-4"><label class="form-label">Gender (optional)</label>
+        <select class="form-select" name="gender"><option value="">Prefer not to say</option>
+          {% for v in ['male','female','other'] %}<option value="{{ v }}" {% if d.gender == v %}selected{% endif %}>{{ v|capitalize }}</option>{% endfor %}</select></div>
+      <div class="col-md-6"><label class="form-label">Last donation date (optional)</label><input class="form-control" type="date" name="last_donation_date" value="{{ d.last_donation_date }}"></div>
+      <div class="col-md-6"><label class="form-label">Mobile number</label><input class="form-control" name="phone" maxlength="15" required value="{{ d.phone }}"></div>
+      <div class="col-md-6"><label class="form-label">State</label>{{ state_select('state', d.state) }}</div>
+      <div class="col-md-6"><label class="form-label">City</label><input class="form-control" name="city" maxlength="80" required value="{{ d.city }}"></div>
+      <div class="col-md-6"><label class="form-label">Area</label><input class="form-control" name="area" maxlength="100" required value="{{ d.area }}"></div>
+      <div class="col-md-6"><label class="form-label">PIN code</label><input class="form-control" name="pincode" inputmode="numeric" maxlength="6" required value="{{ d.pincode }}"></div>
+      <div class="col-12">
+        <input type="hidden" name="latitude" id="lat" value="{{ d.latitude }}"><input type="hidden" name="longitude" id="lon" value="{{ d.longitude }}">
+        <button type="button" class="btn btn-outline-secondary btn-sm" onclick="useMyLocation('lat','lon','locstatus')">Use my current location (for distance search)</button>
+        <span class="small text-muted ms-2" id="locstatus">{% if d.latitude != '' and d.latitude is not none %}Approximate location saved.{% endif %}</span>
+        <div class="form-text">Optional. Only an approximate (about 100 m) position is stored and it is never shown to other users.</div>
+      </div>
+      <div class="col-12"><div class="form-check form-switch"><input class="form-check-input" type="checkbox" role="switch" name="available" id="avail" {% if d.available %}checked{% endif %}><label class="form-check-label" for="avail">I am currently available to donate</label></div></div>
+    </div>
+    <div class="alert alert-warning small mt-3 mb-3">Registering does not make you medically eligible. Hospital medical staff make the final decision.</div>
+    <button class="btn btn-bc">Save profile</button>
+  </form>
+</div></div></div></div>
+{% endblock %}

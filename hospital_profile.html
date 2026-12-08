@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% from "_macros.html" import state_select, badge %}
+{% block title %}Hospital profile{% endblock %}
+{% block content %}
+<div class="row justify-content-center"><div class="col-lg-8"><div class="card shadow-sm"><div class="card-body p-4">
+  <h1 class="h4 mb-1">Hospital / blood bank details</h1>
+  {% if existing %}<p>Status: {{ badge(existing.status) }}{% if existing.status == 'rejected' %} &mdash; {{ existing.rejection_reason }}{% endif %}</p>
+  {% else %}<p class="text-muted">Submit your organisation details. An administrator must verify them before you receive hospital privileges.</p>{% endif %}
+  <form method="post" enctype="multipart/form-data" novalidate>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="row g-3">
+      <div class="col-md-6"><label class="form-label">Hospital / blood bank name</label><input class="form-control" name="name" maxlength="160" required value="{{ h.name }}"></div>
+      <div class="col-md-6"><label class="form-label">Registration / licence number</label><input class="form-control" name="registration_number" maxlength="60" required value="{{ h.registration_number }}"></div>
+      <div class="col-12"><label class="form-label">Address</label><input class="form-control" name="address" maxlength="255" required value="{{ h.address }}"></div>
+      <div class="col-md-4"><label class="form-label">State</label>{{ state_select('state', h.state) }}</div>
+      <div class="col-md-4"><label class="form-label">City</label><input class="form-control" name="city" maxlength="80" required value="{{ h.city }}"></div>
+      <div class="col-md-4"><label class="form-label">PIN code</label><input class="form-control" name="pincode" maxlength="6" inputmode="numeric" required value="{{ h.pincode }}"></div>
+      <div class="col-md-6"><label class="form-label">Contact number</label><input class="form-control" name="contact_phone" maxlength="15" required value="{{ h.contact_phone }}"></div>
+      <div class="col-12"><label class="form-label">Licence / registration certificate (PDF, JPG or PNG, max 2 MB)</label>
+        <input class="form-control" type="file" name="licence_doc" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png">
+        {% if existing and existing.licence_doc_path and storage_url(existing.licence_doc_path) %}
+          <div class="form-text">Current document: <a href="{{ storage_url(existing.licence_doc_path) }}" target="_blank" rel="noopener noreferrer">view uploaded file</a>. Uploading a new one triggers re-verification.</div>
+        {% else %}
+          <div class="form-text">Optional, but administrators verify hospitals far faster with a document. Stored on Supabase Storage and visible only through a private link shown to administrators; do not upload anything containing patient data.</div>
+        {% endif %}
+      </div>
+    </div>
+    <button class="btn btn-bc mt-3">Save details</button>
+  </form>
+</div></div></div></div>
+{% endblock %}

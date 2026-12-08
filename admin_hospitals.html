@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf, badge %}
+{% block title %}Hospital verification{% endblock %}
+{% block content %}
+<h1 class="h4 mb-3">Hospital verification</h1>
+<ul class="nav nav-pills mb-3">{% for s in ['pending','verified','rejected','all'] %}<li class="nav-item"><a class="nav-link {% if status == s %}active{% endif %}" href="{{ url_for('admin.hospitals', status=s) }}">{{ s|capitalize }}</a></li>{% endfor %}</ul>
+{% for h in rows %}
+<div class="card mb-3"><div class="card-body">
+  <div class="d-flex justify-content-between"><h2 class="h6">{{ h.name }}</h2>{{ badge(h.status) }}</div>
+  <div class="small">Registration no: <strong>{{ h.registration_number }}</strong> &middot; {{ h.address }}, {{ h.city }}, {{ h.state }} - {{ h.pincode }} &middot; {{ h.contact_phone }} &middot; account: {{ h.email }}</div>
+  <div class="small mt-1">Licence document:
+    {% if h.licence_doc_path and storage_url(h.licence_doc_path) %}<a href="{{ storage_url(h.licence_doc_path) }}" target="_blank" rel="noopener noreferrer">open in new tab</a>
+    {% else %}<span class="text-danger fw-semibold">none uploaded</span>{% endif %}</div>
+  {% if h.status != 'verified' %}
+  <form method="post" action="{{ url_for('admin.review_hospital', hid=h.id) }}" class="row g-2 mt-2">{{ csrf() }}
+    <div class="col-md-6"><input class="form-control form-control-sm" name="reason" maxlength="255" placeholder="Reason (if rejecting)"></div>
+    <div class="col-md-6"><button name="action" value="approve" class="btn btn-sm btn-success">Verify</button> <button name="action" value="reject" class="btn btn-sm btn-outline-danger">Reject</button></div>
+  </form>
+  {% else %}
+  <form method="post" action="{{ url_for('admin.review_hospital', hid=h.id) }}" class="mt-2" onsubmit="return confirm('Revoke verification?');">{{ csrf() }}<input type="hidden" name="reason" value="Verification revoked by administrator."><button name="action" value="reject" class="btn btn-sm btn-outline-danger">Revoke</button></form>
+  {% endif %}
+</div></div>
+{% else %}<p class="text-muted">Nothing here.</p>{% endfor %}
+{% endblock %}

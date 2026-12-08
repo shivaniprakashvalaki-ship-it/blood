@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf, badge %}
+{% block title %}Request {{ req.request_code }}{% endblock %}
+{% block content %}
+{% set steps = [('submitted','Request Submitted'),('searching','Searching for Donors'),('donors_notified','Donors Notified'),('response_received','Donor Response Received'),('coordinating','Coordination in Progress'),('fulfilled','Fulfilled / Closed')] %}
+{% set order = ['submitted','searching','donors_notified','response_received','coordinating','fulfilled'] %}
+<a class="small" href="{{ url_for('requests.dashboard') }}">&larr; My requests</a>
+<div class="card mt-2 mb-3"><div class="card-body">
+  <div class="d-flex flex-wrap justify-content-between"><h1 class="h4">{{ req.request_code }} {{ badge(req.emergency_level) }}</h1><div>{{ badge(req.status) }}</div></div>
+  <div class="row mt-2">
+    <div class="col-md-6"><dl class="row mb-0">
+      <dt class="col-5">Patient</dt><dd class="col-7">{{ req.patient_name }}</dd>
+      <dt class="col-5">Blood group</dt><dd class="col-7"><span class="badge text-bg-danger">{{ req.blood_group }}</span> &times; {{ req.units }}{% if req.include_compatible %} <small class="text-muted">(+ compatible groups)</small>{% endif %}</dd>
+      <dt class="col-5">Needed by</dt><dd class="col-7">{{ req.required_at|dt }}</dd>
+      <dt class="col-5">Contact</dt><dd class="col-7">{{ req.contact_number }}</dd></dl></div>
+    <div class="col-md-6"><dl class="row mb-0">
+      <dt class="col-5">Hospital</dt><dd class="col-7">{{ req.hospital_name }}</dd>
+      <dt class="col-5">Address</dt><dd class="col-7">{{ req.hospital_address }}, {{ req.city }}, {{ req.state }} - {{ req.pincode }}</dd>
+      <dt class="col-5">Search radius</dt><dd class="col-7">{{ req.search_radius_km }} km</dd>
+      <dt class="col-5">Submitted</dt><dd class="col-7">{{ req.created_at|dt }}</dd></dl></div>
+  </div>
+  {% if req.notes %}<p class="mt-2 mb-0"><strong>Notes:</strong> {{ req.notes }}</p>{% endif %}
+  {% if not is_owner and creator %}<p class="mt-2 mb-0 small text-muted">Requested by {{ creator.full_name }}.</p>{% endif %}
+</div></div>
+
+<ol class="list-inline mb-3">
+  {% for key, label in steps %}
+    {% set done = req.status in order and order.index(key) <= order.index(req.status) %}
+    <li class="list-inline-item"><span class="badge {{ 'text-bg-success' if done else 'text-bg-light border' }}">{{ label }}</span></li>
+  {% endfor %}
+  {% if req.status in ['cancelled','expired','unable'] %}<li class="list-inline-item">{{ badge(req.status) }}</li>{% endif %}
+</ol>
+
+{% if req.status == 'searching' %}
+  <div class="alert alert-warning"><strong>No matching available donors have been found yet.</strong> This does not mean blood is unavailable. Contact your nearest licensed blood bank immediately{% if next_radius and can_manage %}, and widen the search below{% endif %}.</div>
+{% endif %}
+
+{% if can_manage %}
+<div class="d-flex flex-wrap gap-2 mb-3">
+  {% if next_radius %}
+  <form method="post" action="{{ url_for('requests.expand', rid=req.id) }}" class="d-flex gap-2">{{ csrf() }}
+    <select class="form-select form-select-sm" name="radius">{% for r in RADII %}{% if r > req.search_radius_km %}<option value="{{ r }}">{{ r }} km</option>{% endif %}{% endfor %}</select>
+    <button class="btn btn-sm btn-outline-primary text-nowrap">Widen search</button></form>
+  {% endif %}
+  <form method="post" action="{{ url_for('requests.unable', rid=req.id) }}" onsubmit="return confirm('Mark this request as unable to fulfil?');">{{ csrf() }}<button class="btn btn-sm btn-outline-secondary">Unable to fulfil</button></form>
+  <form method="post" action="{{ url_for('requests.cancel', rid=req.id) }}" onsubmit="return confirm('Cancel this request? Donors will be told.');">{{ csrf() }}<button class="btn btn-sm btn-outline-danger">Cancel request</button></form>
+</div>
+{% endif %}
+
+<h2 class="h5">Donor responses ({{ responses|length }})</h2>
+<p class="small text-muted">Contact details appear only for donors who explicitly accepted. Acceptance is not fulfilment &mdash; the hospital must confirm.</p>
+{% if responses %}
+<div class="table-responsive"><table class="table bg-white table-sm align-middle">
+  <thead><tr><th>Donor</th><th>Group</th><th>Area</th><th>Status</th><th>Contact</th><th></th></tr></thead>
+  <tbody>
+  {% for r in responses %}
+    <tr><td>{{ r.donor_code }}{% if r.full_name %}<div class="small">{{ r.full_name }}</div>{% endif %}</td><td>{{ r.donor_group }}</td><td>{{ r.area }}, {{ r.city }}</td><td>{{ badge(r.status) }}</td>
+      <td>{% if r.phone %}{{ r.phone }}{% else %}<span class="text-muted">hidden</span>{% endif %}</td>
+      <td>{% if can_manage and r.status == 'accepted' %}<form method="post" action="{{ url_for('requests.select_donor', rid=req.id, resp_id=r.id) }}">{{ csrf() }}<button class="btn btn-sm btn-primary">Select</button></form>{% endif %}</td></tr>
+  {% endfor %}
+  </tbody></table></div>
+{% else %}<p class="text-muted">No donors have been notified.</p>{% endif %}
+
+{% if can_confirm %}
+<div class="card border-success mt-4"><div class="card-body">
+  <h2 class="h6">Hospital confirmation</h2>
+  <p class="small text-muted">Only confirm after the blood has actually been collected or supplied. Tick the donors who donated for this request (optional).</p>
+  <form method="post" action="{{ url_for('requests.fulfil', rid=req.id) }}" onsubmit="return confirm('Confirm this request as fulfilled?');">{{ csrf() }}
+    {% for r in responses if r.status in ['accepted','selected'] %}
+      <div class="form-check"><input class="form-check-input" type="checkbox" name="donated" value="{{ r.id }}" id="d{{ r.id }}"><label class="form-check-label" for="d{{ r.id }}">{{ r.donor_code }} - {{ r.full_name }}</label></div>
+    {% endfor %}
+    <button class="btn btn-success mt-2">Confirm fulfilment &amp; close</button>
+  </form>
+</div></div>
+{% endif %}
+{% endblock %}

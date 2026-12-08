@@ -1,0 +1,7 @@
+{% extends "base.html" %}
+{% block title %}Admin logs{% endblock %}
+{% block content %}
+<h1 class="h4 mb-3">Administrative activity</h1>
+<table class="table table-sm bg-white"><thead><tr><th>When</th><th>Admin</th><th>Action</th><th>Target</th></tr></thead>
+<tbody>{% for l in rows %}<tr><td>{{ l.created_at|dt }}</td><td>{{ l.email }}</td><td>{{ l.action }}</td><td>{{ l.target }}</td></tr>{% else %}<tr><td colspan="4" class="text-muted">No activity yet.</td></tr>{% endfor %}</tbody></table>
+{% endblock %}

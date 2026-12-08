@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf, badge %}
+{% block title %}Blood request {{ req.request_code }}{% endblock %}
+{% block content %}
+<a href="{{ url_for('donor.dashboard') }}" class="small">&larr; Dashboard</a>
+<div class="card mt-2"><div class="card-body">
+  <div class="d-flex justify-content-between flex-wrap"><h1 class="h4">{{ req.request_code }} {{ badge(req.emergency_level) }}</h1><div>Request: {{ badge(req.status) }} &nbsp; Your response: {{ badge(resp.status) }}</div></div>
+  <dl class="row mb-0">
+    <dt class="col-sm-3">Blood group</dt><dd class="col-sm-9"><span class="badge text-bg-danger">{{ req.blood_group }}</span> &times; {{ req.units }} unit(s)</dd>
+    <dt class="col-sm-3">Hospital</dt><dd class="col-sm-9">{{ req.hospital_name }}, {{ req.city }}</dd>
+    <dt class="col-sm-3">Needed by</dt><dd class="col-sm-9">{{ req.required_at|dt }}</dd>
+    {% if req.notes %}<dt class="col-sm-3">Notes</dt><dd class="col-sm-9">{{ req.notes }}</dd>{% endif %}
+    {% if reveal %}
+      <dt class="col-sm-3">Hospital address</dt><dd class="col-sm-9">{{ req.hospital_address }}, {{ req.city }} - {{ req.pincode }}</dd>
+      <dt class="col-sm-3">Contact number</dt><dd class="col-sm-9">{{ req.contact_number }}</dd>
+    {% endif %}
+  </dl>
+  <p class="small text-muted mt-2">The patient's identity is not shared with donors. Contact details are revealed only after you accept.</p>
+</div></div>
+
+{% if req.status in ['submitted','searching','donors_notified','response_received','coordinating'] %}
+  {% if resp.status in ['notified','timeout'] %}
+  <div class="card mt-3"><div class="card-body">
+    <h2 class="h6">Can you donate?</h2>
+    {% if not eligible %}<div class="alert alert-warning">Screening indicator: {{ eligibility_reason }}. You cannot accept right now.</div>{% endif %}
+    {% if not profile.available %}<div class="alert alert-warning">You are marked unavailable. Turn availability on from your dashboard to accept.</div>{% endif %}
+    <form method="post" action="{{ url_for('donor.respond', rid=req.id) }}">
+      {{ csrf() }}
+      {% if conflict %}
+        <div class="alert alert-warning">You already accepted another request near this time:
+          <ul class="mb-1">{% for c in conflict %}<li>{{ c.request_code }} at {{ c.hospital_name }} ({{ c.required_at|dt }})</li>{% endfor %}</ul>
+          <div class="form-check"><input class="form-check-input" type="checkbox" name="confirm_conflict" id="cc"><label class="form-check-label" for="cc">I confirm I can still donate for this request.</label></div></div>
+      {% endif %}
+      <button name="action" value="accept" class="btn btn-success">Accept request</button>
+      <button name="action" value="reject" class="btn btn-outline-secondary">Decline</button>
+    </form>
+    <p class="small text-muted mt-2 mb-0">Accepting is a commitment to coordinate with the hospital. Final eligibility and compatibility are decided by medical staff.</p>
+  </div></div>
+  {% elif resp.status in ['accepted','selected'] %}
+  <div class="card mt-3"><div class="card-body">
+    <p>You accepted this request. Please contact the hospital and requester to coordinate.</p>
+    <form method="post" action="{{ url_for('donor.respond', rid=req.id) }}" onsubmit="return confirm('Withdraw from this request?');">{{ csrf() }}
+      <button name="action" value="withdraw" class="btn btn-outline-danger btn-sm">I can no longer donate</button></form>
+  </div></div>
+  {% endif %}
+{% else %}
+  <div class="alert alert-secondary mt-3">This request is closed and cannot receive new responses.</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Notifications{% endblock %}
+{% block content %}
+<h1 class="h4 mb-3">Notifications</h1>
+{% if items %}
+<div class="list-group">
+  {% for n in items %}
+  <a class="list-group-item list-group-item-action {% if not n.is_read %}fw-semibold{% endif %}" href="{{ n.link or '#' }}">
+    <div class="d-flex justify-content-between"><span>{{ n.title }}</span><small class="text-muted">{{ n.created_at|dt }}</small></div>
+    <div class="small text-muted fw-normal">{{ n.message }}</div>
+  </a>
+  {% endfor %}
+</div>
+{% else %}<p class="text-muted">No notifications yet.</p>{% endif %}
+{% endblock %}

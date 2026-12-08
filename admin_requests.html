@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% from "_macros.html" import badge, pager %}
+{% block title %}All requests{% endblock %}
+{% block content %}
+<h1 class="h4 mb-3">Blood requests ({{ total }})</h1>
+<form class="row g-2 mb-3" method="get"><div class="col-md-4"><select class="form-select" name="status" onchange="this.form.submit()">
+  <option value="">All statuses</option>{% for s in ['submitted','searching','donors_notified','response_received','coordinating','fulfilled','cancelled','expired','unable'] %}<option value="{{ s }}" {% if status == s %}selected{% endif %}>{{ status_label(s) }}</option>{% endfor %}</select></div></form>
+<div class="table-responsive"><table class="table table-sm bg-white">
+  <thead><tr><th>Code</th><th>Owner</th><th>Group</th><th>Hospital</th><th>Needed by</th><th>Status</th><th>Accepted</th></tr></thead>
+  <tbody>{% for r in rows %}<tr><td><a href="{{ url_for('requests.detail', rid=r.id) }}">{{ r.request_code }}</a></td><td>{{ r.owner_email }}</td><td>{{ r.blood_group }} &times; {{ r.units }}</td><td>{{ r.hospital_name }}, {{ r.city }}</td><td>{{ r.required_at|dt }}</td><td>{{ badge(r.status) }}</td><td>{{ r.accepted_n }}</td></tr>{% else %}<tr><td colspan="7" class="text-muted">No requests.</td></tr>{% endfor %}</tbody></table></div>
+{{ pager(page, pages, 'admin.requests_list', {'status': status}) }}
+{% endblock %}

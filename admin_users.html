@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf, badge, pager %}
+{% block title %}Users{% endblock %}
+{% block content %}
+<h1 class="h4 mb-3">Users ({{ total }})</h1>
+<form class="row g-2 mb-3" method="get">
+  <div class="col-md-5"><input class="form-control" name="q" placeholder="Search name, email, mobile, city" value="{{ q }}"></div>
+  <div class="col-md-3"><select class="form-select" name="role"><option value="">All roles</option>{% for r in ['donor','requester','hospital','admin'] %}<option value="{{ r }}" {% if role == r %}selected{% endif %}>{{ r|capitalize }}</option>{% endfor %}</select></div>
+  <div class="col-md-2"><button class="btn btn-bc w-100">Filter</button></div>
+</form>
+<div class="table-responsive"><table class="table table-sm bg-white">
+  <thead><tr><th>#</th><th>Name</th><th>Email</th><th>Mobile</th><th>Role</th><th>City</th><th>Status</th><th></th></tr></thead>
+  <tbody>{% for u in rows %}<tr><td>{{ u.id }}</td><td>{{ u.full_name }}</td><td>{{ u.email }}</td><td>{{ u.phone }}</td><td class="text-capitalize">{{ u.role }}</td><td>{{ u.city }}</td>
+    <td>{{ badge('active' if u.is_active else 'suspended') }}</td>
+    <td>{% if u.role != 'admin' %}<form method="post" action="{{ url_for('admin.toggle_user', uid=u.id) }}" onsubmit="return confirm('{{ 'Reactivate' if not u.is_active else 'Suspend' }} this account?');">{{ csrf() }}<button class="btn btn-sm {{ 'btn-outline-success' if not u.is_active else 'btn-outline-danger' }}">{{ 'Reactivate' if not u.is_active else 'Suspend' }}</button></form>{% endif %}</td></tr>
+  {% else %}<tr><td colspan="8" class="text-muted">No users found.</td></tr>{% endfor %}</tbody></table></div>
+{{ pager(page, pages, 'admin.users', {'q': q, 'role': role}) }}
+{% endblock %}

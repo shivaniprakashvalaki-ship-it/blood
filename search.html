@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf, state_select, group_select %}
+{% block title %}Find donors{% endblock %}
+{% block content %}
+<h1 class="h3 mb-3">Find blood donors</h1>
+<form method="get" class="card card-body shadow-sm mb-3">
+  <div class="row g-3">
+    <div class="col-md-3"><label class="form-label">Blood group</label>{{ group_select('blood_group', form.blood_group) }}</div>
+    <div class="col-md-3"><label class="form-label">State</label>{{ state_select('state', form.state, false) }}</div>
+    <div class="col-md-3"><label class="form-label">City</label><input class="form-control" name="city" maxlength="80" value="{{ form.city }}"></div>
+    <div class="col-md-3"><label class="form-label">Area</label><input class="form-control" name="area" maxlength="100" value="{{ form.area }}"></div>
+    <div class="col-md-3"><label class="form-label">PIN code</label><input class="form-control" name="pincode" inputmode="numeric" maxlength="6" value="{{ form.pincode }}"></div>
+    <div class="col-md-3"><label class="form-label">Distance</label>
+      <select class="form-select" name="radius"><option value="">Any (use text filters)</option>
+        {% for r in RADII %}<option value="{{ r }}" {% if form.radius == r|string %}selected{% endif %}>Within {{ r }} km</option>{% endfor %}</select></div>
+    <div class="col-md-3"><label class="form-label">Availability</label>
+      <select class="form-select" name="available"><option value="yes" {% if form.available != 'all' %}selected{% endif %}>Available only</option><option value="all" {% if form.available == 'all' %}selected{% endif %}>Show all (incl. unavailable)</option></select></div>
+    <div class="col-md-3 d-flex align-items-end"><div class="form-check"><input class="form-check-input" type="checkbox" name="compatible" value="1" id="comp" {% if form.compatible == '1' %}checked{% endif %}><label class="form-check-label" for="comp">Include commonly compatible groups</label></div></div>
+    <div class="col-12">
+      <input type="hidden" name="lat" id="lat" value="{{ form.lat }}"><input type="hidden" name="lon" id="lon" value="{{ form.lon }}">
+      <button class="btn btn-bc">Search</button>
+      <button type="button" class="btn btn-outline-secondary" onclick="useMyLocation('lat','lon','locstatus')">Use my location</button>
+      <span class="small text-muted ms-2" id="locstatus"></span>
+    </div>
+  </div>
+</form>
+
+{% for n in notes %}<div class="alert alert-info py-2">{{ n }}</div>{% endfor %}
+{% for e in errors %}<div class="alert alert-danger py-2">{{ e }}</div>{% endfor %}
+
+{% if searched and not errors %}
+  {% if guest %}
+    <div class="alert alert-{{ 'success' if count else 'warning' }}">
+      {% if count %}<strong>{{ count }}</strong> matching available donor(s) found. <a href="{{ url_for('auth.login', next=request.full_path) }}">Log in</a> or <a href="{{ url_for('auth.register') }}">register</a> to view results and request blood. Donor contact details are never shown publicly.
+      {% else %}No matching donors were found. Try widening the area, or <a href="{{ url_for('auth.register') }}">register</a> to submit a request.{% endif %}
+    </div>
+  {% elif count %}
+    <div class="alert alert-secondary py-2">Showing {{ count }} donor(s), nearest first. Results are matches on <em>basic screening indicators only</em> &mdash; a donor is not confirmed until they accept a request, and medical staff decide final eligibility and compatibility.</div>
+    <div class="table-responsive"><table class="table table-sm bg-white align-middle">
+      <thead><tr><th>Donor</th><th>Group</th><th>Location</th><th>Distance</th><th>Availability</th><th>Screening</th><th></th></tr></thead>
+      <tbody>
+      {% for r in results %}
+        <tr><td>{{ r.code }}</td><td><span class="badge text-bg-danger">{{ r.blood_group }}</span></td><td>{{ r.area }}, {{ r.city }}</td>
+          <td>{% if r.distance is not none %}{{ '%.1f'|format(r.distance) }} km{% else %}-{% endif %}</td>
+          <td>{% if r.available %}<span class="badge text-bg-success">Available</span>{% else %}<span class="badge text-bg-secondary">Unavailable</span>{% endif %}</td>
+          <td class="small text-muted">{{ r.screening }}</td>
+          <td><button class="btn btn-sm btn-outline-secondary" type="button" data-bs-toggle="collapse" data-bs-target="#rep-{{ r.code }}">Report</button></td></tr>
+        <tr class="collapse" id="rep-{{ r.code }}"><td colspan="7" class="bg-light">
+          <form method="post" action="{{ url_for('main.report') }}" class="row g-2">
+            {{ csrf() }}<input type="hidden" name="donor_code" value="{{ r.code }}"><input type="hidden" name="next" value="{{ request.full_path }}">
+            <div class="col-md-4"><select class="form-select form-select-sm" name="reason" required><option value="">Reason</option>
+              <option>Fake or suspicious profile</option><option>Asking for money / selling blood</option><option>Harassment or abuse</option><option>Wrong or misleading information</option><option>Other</option></select></div>
+            <div class="col-md-6"><input class="form-control form-control-sm" name="details" maxlength="500" placeholder="Details (optional)"></div>
+            <div class="col-md-2"><button class="btn btn-sm btn-danger">Submit report</button></div>
+          </form></td></tr>
+      {% endfor %}
+      </tbody></table></div>
+  {% else %}
+    <div class="alert alert-warning">
+      <strong>No matching donors found.</strong> This does not mean blood is unavailable &mdash; contact your nearest licensed blood bank now. You can widen the search (try a larger radius, another area, or "Include commonly compatible groups").
+    </div>
+  {% endif %}
+  {% if current_user and current_user.role in ('requester','hospital') %}
+    <a class="btn btn-bc" href="{{ url_for('requests.new', blood_group=form.blood_group, state=form.state, city=form.city, pincode=form.pincode) }}">Submit an emergency blood request</a>
+  {% endif %}
+{% endif %}
+{% endblock %}

@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% from "_macros.html" import badge %}
+{% block title %}My requests{% endblock %}
+{% block content %}
+<h1 class="h4 mb-3">Blood requests sent to me</h1>
+{% if rows %}
+<div class="table-responsive"><table class="table bg-white table-sm">
+  <thead><tr><th>Request</th><th>Group</th><th>Hospital</th><th>Needed by</th><th>Urgency</th><th>Request status</th><th>My response</th></tr></thead>
+  <tbody>{% for r in rows %}<tr><td><a href="{{ url_for('donor.request_detail', rid=r.rid) }}">{{ r.request_code }}</a></td><td>{{ r.blood_group }} &times; {{ r.units }}</td><td>{{ r.hospital_name }}, {{ r.city }}</td><td>{{ r.required_at|dt }}</td><td>{{ badge(r.emergency_level) }}</td><td>{{ badge(r.request_status) }}</td><td>{{ badge(r.status) }}</td></tr>{% endfor %}</tbody>
+</table></div>
+{% else %}<p class="text-muted">No requests yet.</p>{% endif %}
+{% endblock %}

@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf, badge %}
+{% block title %}Reports{% endblock %}
+{% block content %}
+<h1 class="h4 mb-3">Reported profiles</h1>
+{% for r in rows %}
+<div class="card mb-2"><div class="card-body">
+  <div class="d-flex justify-content-between"><strong>{{ r.reason }}</strong>{{ badge(r.status) }}</div>
+  <div class="small">Reported: {{ r.reported_name }} ({{ r.reported_email }}){% if r.donor_code %} &middot; {{ r.donor_code }}{% endif %} &middot; by {{ r.reporter_email }} &middot; {{ r.created_at|dt }}</div>
+  {% if r.details %}<div class="mt-1">{{ r.details }}</div>{% endif %}
+  <div class="mt-2 d-flex gap-2">
+    {% if r.status == 'open' %}
+    <form method="post" action="{{ url_for('admin.resolve_report', rid=r.id) }}">{{ csrf() }}<button name="action" value="resolved" class="btn btn-sm btn-success">Mark resolved</button> <button name="action" value="dismissed" class="btn btn-sm btn-outline-secondary">Dismiss</button></form>
+    {% endif %}
+    <form method="post" action="{{ url_for('admin.toggle_user', uid=r.reported_user_id) }}" onsubmit="return confirm('Suspend / reactivate the reported account?');">{{ csrf() }}<button class="btn btn-sm btn-outline-danger">Suspend / reactivate account</button></form>
+  </div>
+</div></div>
+{% else %}<p class="text-muted">No reports.</p>{% endfor %}
+{% endblock %}

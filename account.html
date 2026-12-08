@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}My account{% endblock %}
+{% block content %}
+<h1 class="h4 mb-3">My account</h1>
+<div class="row g-4">
+  <div class="col-md-6"><div class="card"><div class="card-body">
+    <h2 class="h6">Details</h2>
+    <dl class="mb-0"><dt>Name</dt><dd>{{ current_user.full_name }}</dd><dt>Email</dt><dd>{{ current_user.email }}</dd><dt>Mobile</dt><dd>{{ current_user.phone }}</dd><dt>Role</dt><dd class="text-capitalize">{{ current_user.role }}</dd></dl>
+  </div></div></div>
+  <div class="col-md-6"><div class="card"><div class="card-body">
+    <h2 class="h6">Change password</h2>
+    <form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="change_password">
+      <div class="mb-2"><input class="form-control" type="password" name="current_password" placeholder="Current password" required autocomplete="current-password"></div>
+      <div class="mb-2"><input class="form-control" type="password" name="password" placeholder="New password" minlength="8" required autocomplete="new-password"></div>
+      <div class="mb-3"><input class="form-control" type="password" name="confirm_password" placeholder="Confirm new password" minlength="8" required autocomplete="new-password"></div>
+      <button class="btn btn-bc btn-sm">Change password</button></form>
+  </div></div></div>
+  {% if current_user.role != 'admin' %}
+  <div class="col-12"><div class="card border-danger"><div class="card-body">
+    <h2 class="h6 text-danger">Delete my account and personal data</h2>
+    <p class="small text-muted mb-2">This cannot be undone. Your profile, contact details and notifications are erased and your open requests are cancelled.</p>
+    <form method="post" class="row g-2"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="delete_account">
+      <div class="col-md-4"><input class="form-control" type="password" name="current_password" placeholder="Current password" required></div>
+      <div class="col-md-4"><input class="form-control" name="confirm" placeholder="Type DELETE" required autocomplete="off"></div>
+      <div class="col-md-4"><button class="btn btn-danger">Delete my account</button></div>
+    </form>
+  </div></div></div>
+  {% endif %}
+</div>
+{% endblock %}

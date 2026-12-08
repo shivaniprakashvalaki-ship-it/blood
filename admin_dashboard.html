@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% from "_macros.html" import badge %}
+{% block title %}Admin dashboard{% endblock %}
+{% block content %}
+<h1 class="h3 mb-3">Admin dashboard</h1>
+<div class="row g-3 mb-4 text-center">
+  {% for label, value, link in [
+    ('Registered users', s.users, url_for('admin.users')),
+    ('Donors', s.donors, url_for('admin.users', role='donor')),
+    ('Requesters', s.requesters, url_for('admin.users', role='requester')),
+    ('Verified hospitals', s.hospitals_verified, url_for('admin.hospitals', status='verified')),
+    ('Pending verification', s.hospitals_pending, url_for('admin.hospitals')),
+    ('Active requests', s.active_requests, url_for('admin.requests_list')),
+    ('Completed requests', s.completed, url_for('admin.requests_list', status='fulfilled')),
+    ('Suspended accounts', s.suspended, url_for('admin.users')),
+    ('Open reports', s.open_reports, url_for('admin.reports'))] %}
+  <div class="col-6 col-md-4 col-lg-3"><a class="text-decoration-none text-reset" href="{{ link }}"><div class="card card-stat card-body"><div class="display-6">{{ value }}</div>{{ label }}</div></a></div>
+  {% endfor %}
+</div>
+<h2 class="h5">Latest requests</h2>
+<table class="table table-sm bg-white"><thead><tr><th>Code</th><th>Group</th><th>Hospital</th><th>Needed by</th><th>Status</th></tr></thead>
+<tbody>{% for r in recent %}<tr><td><a href="{{ url_for('requests.detail', rid=r.id) }}">{{ r.request_code }}</a></td><td>{{ r.blood_group }} &times; {{ r.units }}</td><td>{{ r.hospital_name }}, {{ r.city }}</td><td>{{ r.required_at|dt }}</td><td>{{ badge(r.status) }}</td></tr>{% else %}<tr><td colspan="5" class="text-muted">No requests yet.</td></tr>{% endfor %}</tbody></table>
+{% endblock %}

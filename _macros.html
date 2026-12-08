@@ -1,0 +1,27 @@
+{% macro csrf() %}<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{% endmacro %}
+
+{% macro badge(value) %}<span class="badge text-bg-{{ status_badge(value) }}">{{ status_label(value) }}</span>{% endmacro %}
+
+{% macro state_select(name, selected, required=true) %}
+<select class="form-select" name="{{ name }}" {% if required %}required{% endif %}>
+  <option value="">Select state</option>
+  {% for s in INDIAN_STATES %}<option value="{{ s }}" {% if selected == s %}selected{% endif %}>{{ s }}</option>{% endfor %}
+</select>
+{% endmacro %}
+
+{% macro group_select(name, selected, required=true) %}
+<select class="form-select" name="{{ name }}" {% if required %}required{% endif %}>
+  <option value="">Select</option>
+  {% for g in BLOOD_GROUPS %}<option value="{{ g }}" {% if selected == g %}selected{% endif %}>{{ g }}</option>{% endfor %}
+</select>
+{% endmacro %}
+
+{% macro pager(page, pages, endpoint, args) %}
+{% if pages > 1 %}
+<nav aria-label="Pages"><ul class="pagination">
+  <li class="page-item {% if page <= 1 %}disabled{% endif %}"><a class="page-link" href="{{ url_for(endpoint, page=page-1, **args) }}">Previous</a></li>
+  <li class="page-item disabled"><span class="page-link">Page {{ page }} of {{ pages }}</span></li>
+  <li class="page-item {% if page >= pages %}disabled{% endif %}"><a class="page-link" href="{{ url_for(endpoint, page=page+1, **args) }}">Next</a></li>
+</ul></nav>
+{% endif %}
+{% endmacro %}

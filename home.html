@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}Find blood donors fast{% endblock %}
+{% block content %}
+<section class="hero p-4 p-md-5 mb-4">
+  <div class="row align-items-center">
+    <div class="col-lg-7">
+      <h1 class="display-5 fw-bold">Find willing blood donors when every minute counts.</h1>
+      <p class="lead">BloodConnect connects patients, families and hospitals with registered donors by blood group, location and availability &mdash; and tracks the request until the hospital confirms it.</p>
+      <a class="btn btn-bc btn-lg me-2" href="{{ url_for('main.search') }}">Find donors</a>
+      <a class="btn btn-outline-danger btn-lg" href="{{ url_for('auth.register', role='donor') }}">Become a donor</a>
+    </div>
+    <div class="col-lg-5 mt-4 mt-lg-0">
+      <form class="card card-body shadow-sm" action="{{ url_for('main.search') }}" method="get">
+        <h2 class="h5">Quick search</h2>
+        <div class="mb-2"><label class="form-label">Blood group</label>
+          <select class="form-select" name="blood_group" required><option value="">Select</option>{% for g in BLOOD_GROUPS %}<option>{{ g }}</option>{% endfor %}</select></div>
+        <div class="mb-2"><label class="form-label">State</label>
+          <select class="form-select" name="state" required><option value="">Select state</option>{% for s in INDIAN_STATES %}<option>{{ s }}</option>{% endfor %}</select></div>
+        <div class="mb-3"><label class="form-label">City</label><input class="form-control" name="city" maxlength="80" placeholder="e.g. Bengaluru"></div>
+        <button class="btn btn-bc">Search</button>
+      </form>
+    </div>
+  </div>
+</section>
+<div class="row g-3 mb-4 text-center">
+  <div class="col-md-4"><div class="card card-stat card-body"><div class="display-6">{{ stats.donors }}</div>Registered donors</div></div>
+  <div class="col-md-4"><div class="card card-stat card-body"><div class="display-6">{{ stats.active }}</div>Active requests</div></div>
+  <div class="col-md-4"><div class="card card-stat card-body"><div class="display-6">{{ stats.fulfilled }}</div>Requests fulfilled</div></div>
+</div>
+<div class="row g-3">
+  <div class="col-md-4"><div class="card h-100"><div class="card-body"><h2 class="h5">1. Request</h2><p class="mb-0">Submit a blood request with the hospital, units and urgency. Matching, available donors nearby are notified.</p></div></div></div>
+  <div class="col-md-4"><div class="card h-100"><div class="card-body"><h2 class="h5">2. Donors respond</h2><p class="mb-0">Donors explicitly accept or decline. Contact details are shared only after a donor accepts.</p></div></div></div>
+  <div class="col-md-4"><div class="card h-100"><div class="card-body"><h2 class="h5">3. Hospital confirms</h2><p class="mb-0">A request is closed as fulfilled only when a verified hospital confirms it &mdash; never just because someone said yes.</p></div></div></div>
+</div>
+{% endblock %}
